@@ -1,6 +1,6 @@
 This document summarizes the most important changes in the current Zeek
-release. For a more detailed record, see the Git history of the corresponding
-release branch.
+release. For an exhaustive list of changes, see the ``CHANGES`` file
+(note that submodules, such as Broker, come with their own ``CHANGES``.)
 
 Zeek 9.1.0
 ==========
@@ -43,6 +43,14 @@ Breaking Changes
 
 New Functionality
 -----------------
+
+- The HTTP analyzer now decompresses bodies with ``Content-Encoding: br``
+  (Brotli) when Zeek is built with libbrotlidec. The dependency is optional and
+  detected at configure time; use ``--disable-brotli`` to turn it off.
+  Decompressed output is subject to ``HTTP::max_uncompressed_size``. The new
+  ``HTTP::max_brotli_decoder_memory`` option limits the decoder's memory use.
+  Without libbrotlidec, Zeek reports ``HTTP_brotli_decompression_unsupported``
+  and passes such bodies through undecoded.
 
 - The DHCPv6 analyzer now supports prefix delegation (IA_PD) and logs
   assigned prefixes in ``dhcpv6.log`` via the ``assigned_prefix`` field.
@@ -106,8 +114,29 @@ New Functionality
   member to determine if they are being stopped even before a ``FinishMessage``
   is processed. This can be useful to drain pending messages during shutdown.
 
+- CMake on Windows automatically creates a template version of ``launch.vs.json``. It
+  contains the environment determined by CMake to make running Zeek from inside Visual
+  Studio easier. The file is named ``launch.vs.json.template`` to avoid overwriting any
+  existing ``launch.vs.json`` file.
+
+- Added a new BiF ``x509_get_original_subject_name()`` returning the
+  subject distinguished name of a certificate as encoded in it.
+  Unlike the ``subject`` field of ``X509::Certificate``, it preserves
+  the original order of the DN components and returns non-ASCII
+  components as UTF-8 rather than binary escape sequences.
+
+- Added a new BiF ``x509_get_original_issuer_name()`` doing the same
+  for the issuer distinguished name, complementing the ``issuer``
+  field of ``X509::Certificate``.
+
 Changed Functionality
 ---------------------
+
+- DNS logging now produces separate ``dns.log`` entries for individual questions
+  in multi-question DNS queries when answers can be associated unambiguously,
+  including through CNAME chains. When association is ambiguous or the answer
+  record limit is exceeded, Zeek falls back to single-entry logging. The limit is
+  configurable via ``DNS::max_multi_question_answer_records`` (default: 50).
 
 - The DPD signature for the SSL/TLS analyzer now allows the responder of
   a TCP connection to send a ClientHello. The ``ssl.log`'s history field
@@ -163,6 +192,12 @@ Changed Functionality
   ``SVCB``, and ``HTTPS`` resource records in the ``answers`` and ``TTLs``
   fields. These records were already parsed and exposed through their
   ``dns_*`` events, but were not summarized in the log.
+
+- On Linux with musl libc (e.g. Alpine), Zeek is now linked with
+  ``-z stack-size=8388608``. musl gives new threads a 128 KiB stack by default
+  and raises that default to the size in the program's PT_GNU_STACK header, so
+  Zeek's threads, including those of bundled libraries, now get 8 MiB as they
+  typically do with glibc.
 
 Deprecated Functionality
 ------------------------
@@ -7829,7 +7864,8 @@ Changed Functionality
 ---------------------
 
 The following summarizes the most important differences in existing
-functionality. Note that this list is not complete.
+functionality. Note that this list is not complete, see CHANGES for
+the full set.
 
 - Changes in dependencies:
 
@@ -7970,7 +8006,8 @@ with the new version. The two rules of thumb are:
         if you need help.
 
 Below we summarize changes from 1.x to 2.x in more detail. This list
-isn't complete.
+isn't complete, see the ``CHANGES`` file in the distribution.
+for the full story.
 
 Script Organization
 -------------------

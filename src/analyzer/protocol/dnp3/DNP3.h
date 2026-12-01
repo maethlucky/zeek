@@ -20,18 +20,32 @@ public:
 protected:
     static const int MAX_BUFFER_SIZE = 300;
 
+    // Give up resynchronizing after skipping this many octets without finding
+    // a valid link header. A DNP3 stream has a header at least every 292 octets.
+    static const int MAX_RESYNC_BYTES = 4096;
+
     struct Endpoint {
         u_char buffer[MAX_BUFFER_SIZE] = {0};
         int buffer_len = 0;
         bool in_hdr = false;
         int tpflags = 0;
         int pkt_length = 0;
-        int pkt_cnt = 0;
-        bool encountered_first_chunk = false;
+        bool resync = false;   // after a TCP gap: skip to the next start bytes
+        bool need_fir = false; // drop segments until one starts a fragment (FIR)
+        int resync_bytes = 0;  // octets skipped while resynchronizing
+
+        // Reassembly of an application fragment from transport segments.
+        bool in_fragment = false;  // a fragment is being reassembled
+        int next_seq = 0;          // sequence number the next segment of the fragment must carry
+        int fragment_len = 0;      // application octets reassembled so far
+        uint16_t fragment_src = 0; // link addresses of the segment that started the fragment
+        uint16_t fragment_dst = 0;
     };
 
     bool ProcessData(int len, const u_char* data, bool orig);
+    bool SkipResyncBytes(Endpoint* endp, int n);
     void ClearEndpointState(bool orig);
+    void DiscardFragment(bool orig);
     void DiscardFlowBuffer(bool orig);
 
     /**
