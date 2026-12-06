@@ -223,8 +223,7 @@ void FragReassembler::BlockInserted(DataBlockMap::const_iterator /* it */) {
     if ( version == 4 ) {
         if ( n > 0xFFFF ) {
             Weird("oversized_reassembled_packet");
-            DeleteTimer();
-            Expire(run_state::network_time);
+            block_list.Clear();
             return;
         }
     }
@@ -232,8 +231,7 @@ void FragReassembler::BlockInserted(DataBlockMap::const_iterator /* it */) {
     else if ( version == 6 ) {
         if ( frag_size + proto_hdr_len - 40 > 0xFFFF ) {
             Weird("oversized_reassembled_packet");
-            DeleteTimer();
-            Expire(run_state::network_time);
+            block_list.Clear();
             return;
         }
     }
