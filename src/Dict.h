@@ -158,6 +158,11 @@ public:
         return std::make_unique<detail::HashKey>(GetKey(), key_size, hash);
     }
 
+    // Returns a stack allocated HashKey instance that borrows the key
+    // from the Dict entry. Useful for users where it's clear that
+    // DictEntry outlives the HashKey instance.
+    detail::HashKey BorrowHashKey() const { return detail::HashKey(GetKey(), key_size, hash, /*dont_copy=*/true); }
+
     bool Equal(const char* arg_key, uint32_t arg_key_size, hash_t arg_hash) const { // only 40-bit hash comparison.
         return (0 == ((hash ^ arg_hash) & HASH_MASK)) && key_size == arg_key_size &&
                0 == memcmp(GetKey(), arg_key, key_size);
@@ -1042,8 +1047,7 @@ private:
     }
 
     // Maps a hash to the appropriate n-bit table bucket.
-    int BucketByHash(detail::hash_t h, int bit) const {
-        ASSERT(bit >= 0);
+    int BucketByHash(detail::hash_t h, uint32_t bit) const {
         if ( ! bit )
             return 0; //<< >> breaks on  64.
 
@@ -1053,7 +1057,7 @@ private:
         detail::hash_t hash = FibHash(h);
 #endif
 
-        int m = 64 - bit;
+        unsigned int m = 64 - bit;
         hash <<= m;
         hash >>= m;
 
