@@ -224,6 +224,7 @@ void FragReassembler::BlockInserted(DataBlockMap::const_iterator /* it */) {
         if ( n > 0xFFFF ) {
             Weird("oversized_reassembled_packet");
             block_list.Clear();
+            rejected = true;
             return;
         }
     }
@@ -232,6 +233,7 @@ void FragReassembler::BlockInserted(DataBlockMap::const_iterator /* it */) {
         if ( frag_size + proto_hdr_len - 40 > 0xFFFF ) {
             Weird("oversized_reassembled_packet");
             block_list.Clear();
+            rejected = true;
             return;
         }
     }
